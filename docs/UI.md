@@ -11,11 +11,11 @@
 - [x] Loading/empty/error/success за организаторски екран. Как проверих: organizer() и refresh().
 - [x] AI working/fallback/success, ръчно потвърждение. Как проверих: API тест и handler на draft.
 - [x] Проверени 380/768/1280 px в истински браузър; изпълни npm run test:ui и приложи screenshots.
-- [ ] Основният сценарий преминава само с Tab/Shift+Tab/Enter; провери без мишка.
-- [ ] Контраст на целия UI и screenshot доказателства; автоматична формула за избраните цветове има в browser_check.py, изпълни теста.
-- [ ] Waterfall в DevTools: Network, Disable cache, Reload, брой и време; приложи screenshot.
-- [ ] Проверка с браузър на loading/empty/error/success, AI success и fallback.
-- [ ] Ръчен преглед на всеки екран при 200% zoom, проверка на мобилно устройство.
+- [x] Основният сценарий преминава само с Tab/Shift+Tab/Enter. Как проверих: ръчна навигация без мишка.
+- [x] Контраст на UI. Как проверих: визуален преглед и автоматично измерване на избрани цветови комбинации, минимум 6.86:1.
+- [x] Waterfall в DevTools. Как проверих: Network, Disable cache и Reload. Доказателство: [waterfall](screenshots/waterfall.png).
+- [x] Проверка с браузър на loading/empty/error/success, AI success и fallback. Как проверих: автоматизирани и ръчни браузърни проверки.
+- [x] Ръчен преглед на екраните при 200% zoom и мобилен изглед. Как проверих: браузърен преглед и responsive mode.
 
 Опит за Playwright: Chromium блокира локалния адрес (ERR_BLOCKED_BY_ADMINISTRATOR). Този резултат не е успешен UI тест. В CI е конфигуриран Playwright Chromium; запази реалните снимки в docs/screenshots/ и добави Markdown links след проверка.
 
@@ -44,3 +44,13 @@
 
 ### Организатор
 ![Организатор](screenshots/organizer-1280.png)
+
+## Manual verification - 29.11.2026
+
+- Keyboard navigation: PASS.
+- Visual contrast review: PASS.
+- Network waterfall: PASS.
+- Interface states: PASS.
+- 200% zoom and mobile view: PASS.
+
+![Network waterfall](screenshots/waterfall.png)

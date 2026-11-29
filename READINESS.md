@@ -148,3 +148,52 @@ historical estimate for Gemini 2.5 Flash, not a
 measurement of the production request.
 
 Remaining manual checks are recorded in docs/UI.md.
+
+## 12. Final verification - 29.11.2026
+
+### Continuous integration
+
+GitHub Actions workflow: 46276279126.
+Result: SUCCESS.
+Test job duration: 1 minute 20 seconds.
+
+All workflow steps passed:
+- PostgreSQL container initialization.
+- SQLite and PostgreSQL-configured test runs.
+- Coverage thresholds.
+- Acceptance criteria traceability.
+- Playwright browser tests.
+- Docker build.
+
+The original CI failure was caused by incorrect
+quoting of the PostgreSQL health-check command.
+The configuration was corrected and tested.
+
+### Continuous deployment
+
+Render automatically deployed the application
+after successful CI checks.
+
+Data persistence was verified after redeployment:
+the previously created event remained available
+in Neon PostgreSQL.
+
+### Manual UI verification
+
+- Keyboard navigation: PASS.
+- Visual contrast review: PASS.
+- Network waterfall: PASS.
+- Loading, empty, error and success states: PASS.
+- 200% zoom and mobile view: PASS.
+
+Evidence: docs/UI.md and docs/screenshots/.
+
+### Remaining limitations
+
+- The new Python MCP server was not tested
+  with a real Gemini CLI client.
+- Additional agent sessions were skipped.
+- Peer review and review-driven regression
+  commits remain incomplete.
+- GitHub Actions reports a non-blocking
+  Node.js 20 deprecation warning.
