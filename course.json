@@ -3,5 +3,5 @@
   "test": "npm test",
   "coverage": "npm run coverage",
   "mcp": "npm run mcp",
-  "liveUrl": ""
+  "liveUrl": "https://clubevents-121326010.onrender.com"
 }
