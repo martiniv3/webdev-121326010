@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "my-project": {
+      "type": "stdio",
+      "command": "npm",
+      "args": ["--silent", "run", "mcp"]
+    }
+  }
+}

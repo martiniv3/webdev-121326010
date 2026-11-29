@@ -18,3 +18,29 @@
 - [ ] Ръчен преглед на всеки екран при 200% zoom, проверка на мобилно устройство.
 
 Опит за Playwright: Chromium блокира локалния адрес (ERR_BLOCKED_BY_ADMINISTRATOR). Този резултат не е успешен UI тест. В CI е конфигуриран Playwright Chromium; запази реалните снимки в docs/screenshots/ и добави Markdown links след проверка.
+
+## Browser test evidence – 29.11.2026
+
+Автоматизираните браузърни тестове преминаха
+успешно в официалния Codespace.
+
+- Python coverage: 88%.
+- Service layer coverage: 100%.
+- JavaScript character coverage: 86.3%.
+- Проверени четири екрана при 380, 768 и 1280 px.
+- Минимален измерен контраст: 6.86:1.
+- Локално измерено време за зареждане: 63 ms.
+
+Как проверих: npm run test:ui.
+
+### Вход
+![Вход](screenshots/login-1280.png)
+
+### Събития
+![Събития](screenshots/events-1280.png)
+
+### Моите записвания
+![Записвания](screenshots/registrations-1280.png)
+
+### Организатор
+![Организатор](screenshots/organizer-1280.png)

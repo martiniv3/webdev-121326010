@@ -1,0 +1,11 @@
+{
+  "context": {
+    "fileName": ["AGENTS.md"]
+  },
+  "mcpServers": {
+    "my-project": {
+      "command": "npm",
+      "args": ["--silent", "run", "mcp"]
+    }
+  }
+}
