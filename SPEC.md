@@ -1,124 +1,88 @@
-# Club Events
-
-<!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
-     Keep these headings exactly as they are: the self-checks look for them by name.
-     The full target is on the course site under Resources → The course project. -->
+# ClubEvents – студентски клубни събития
 
 ## Project option
-<!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
-
-Club events.
+Club events / Клубни събития – готова тема от каталога на курса.
 
 ## Goals
-
-- Allow students to discover upcoming events organized by the student club and view event details.
-- Allow registered users to sign up for events and cancel their registrations.
-- Allow club administrators to create, edit, publish and cancel events.
-- Prevent registrations when an event reaches its maximum capacity.
-- Allow administrators to view the list of registered participants for each event.
+- Член на клуб влиза, разглежда бъдещи събития и се записва при свободно място.
+- Членът вижда личните си записвания и може да отмени свое участие.
+- Организатор създава, редактира и изтрива събития на свой клуб и преглежда участниците.
+- Организатор получава чернова на заглавие, резюме и етикети по кратка идея, потвърждава ръчно.
 
 ## Non-goals
-
-- No payments: all club events are free to attend.
-- No email or push notifications: users check event information on the website.
-- No native mobile application: the project provides a responsive web application only.
-
+- Няма плащания и билети с QR код; събитията са безплатни.
+- Няма мобилно приложение, чат, електронни писма или известия.
+- Няма публично създаване на локален акаунт с непотвърден имейл; доверен оператор предоставя локални акаунти.
+- Няма списък за изчакване, автоматична отмяна или записване на AI резултат без потвърждение.
 
 ## Constraints
-
-- The application must be a responsive web application accessible on desktop and mobile browsers.
-- Users must authenticate before registering for events.
-- Each event must have a title, description, date, time, location and maximum capacity.
-- An authenticated user can register only once for the same event.
-- The system must not allow registrations after an event reaches its maximum capacity.
-- Only administrators can create, edit, publish or cancel events.
-- The application must use a persistent database to store users, events and registrations.
-- The application must use Node.js 22, Express, SQLite and plain HTML, CSS and JavaScript.
+- Python 3.12+, HTTP/JSON REST, HTML/CSS/JavaScript без frontend framework; Node 22 за npm команди и course checks.
+- SQLite за локална разработка; PostgreSQL/Neon в production. Номерирани SQL миграции и транзакции; всички часове се записват в UTC.
+- Паролите се съхраняват само като scrypt хеш с индивидуална сол; сесиите като SHA-256 хеш на случаен токен. HTTPS в production, ключовете в средата.
+- Локалните акаунти се предоставят след проверка на имейла от оператора. Социалният доставчик не дава организаторска роля.
+- Капацитет 1–500; дата в бъдещето; максимум три етикета от фиксиран списък.
 
 ## The model feature
-- Model: Gemini 2.5 Flash with vision, called from the event poster assistance service.
-- Input: An event poster image uploaded by an administrator when creating an event.
-- Output: Suggested event title, date, time, location and description, displayed in the event creation form for the administrator to review and edit.
-- When it fails: If the API key is missing, the provider times out, returns a rate limit error (429), or produces invalid information, the form remains usable and the administrator can enter all event details manually. No event is saved automatically.
-
-
+- Model: Google Gemini 2.5 Flash, текстов API, лесна интеграция и структуриран JSON, конфигурируем чрез GEMINI_MODEL. Избрах текст вместо vision: по-малък обем и няма съхраняване на файлове.
+- Input: само изрично въведена идея (5–600 знака), фиксирани инструкции и допустими етикети. Не изпращаме имейли от профили, токени, списъци с участници или база данни. Потребителят може сам да напише лични данни, затова интерфейсът предупреждава да не го прави.
+- Output: title 1–100 знака, summary 1–300, 1–3 уникални етикета от шестте допустими. Проверяват се тип, дължина и принадлежност към списъка; фактите в свободния текст подлежат на човешки преглед.
+- When it fails: fallback при липсващ ключ, timeout 8 секунди за мрежова операция, HTTP 429/друг отказ или невалиден JSON; локално предложение от самата идея, ясно обозначено. Няма запис в БД. Формата остава редактируема.
+- Тестовете инжектират fake client. Не викат платен API.
 
 ## Auth
-- Local: Email and password registration and sign-in. Passwords are stored only as bcrypt hashes, never as readable text.
-- Provider: Sign in with Google using the OAuth 2.0 authorization-code flow handled on the server.
-- Linking: A Google account is linked to an existing local account only when Google confirms that the email address is verified and matches the local account. Unverified email addresses are never automatically linked. Users can also connect Google after signing in with their password.
-
+- Local: email/password, scrypt с индивидуална случайна сол, hmac.compare_digest. Доверен оператор използва CLI след проверка на собствеността на имейла.
+- Provider: Google OAuth 2.0 authorization code + state (cookie и еднократен DB запис), PKCE S256, HTTPS UserInfo с access token. ID token не се използва като доказателство; самоличността идва от доверения UserInfo endpoint.
+- Linking: само при email_verified=true и съвпадащ нормализиран имейл се свързва Google sub към локалния акаунт; вече свързан различен sub се отказва. Същото user ID, обща сесия; и двата начина издават нов случаен токен, предишният се отнема.
+- Authorization: member и organizer; бизнес проверките са в app/services.py. Организатор не може да редактира чуждо събитие. Всеки може да отменя само своето записване. Няма администраторски web endpoint.
 
 ## MCP tools
-<!-- At least three tools your own MCP server exposes over this project's data.
-     Each tool calls the same service functions the HTTP API calls, so the same rules apply.
-     A description shorter than 20 characters is not a description. -->
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-| list_upcoming_events | Returns all published upcoming club events with their dates, locations and available places. | Anyone |
-| get_event_details | Returns the complete details of a specific published event using its event ID. | Anyone |
-| search_events | Searches published club events by title or keyword and returns matching event summaries. | Anyone |
+| upcoming_events | Извежда бъдещите събития и свободните места на текущия потребител. | Валидна сесия |
+| my_registrations | Извежда единствено записванията на текущия потребител. | Валидна сесия |
+| register | Записва текущия потребител при налично свободно място. | Валидна сесия |
+| cancel_registration | Отменя записване само при съвпадащ собственик. | Собственик |
+| draft_event | Генерира валидирана чернова на заглавие, резюме и етикети без запис. | Организатор |
 
+Двата учебни инструмента find_lecture и list_lectures остават. MCP е локален JSON-RPC 2.0 stdio, без SDK, чете MCP_SESSION_TOKEN и използва същите услуги и БД като HTTP.
 
 ## UI
-- Stack: Node.js 22 with Express for the backend, SQLite for persistent storage, and plain HTML, CSS and JavaScript for the frontend.
-- Screens:
-  - Login and registration page.
-  - Upcoming events list page.
-  - Event details page.
-  - Event creation and editing page for administrators.
-  - Event participant list for administrators.
-  - User account page with registration management.
-- The interface must be responsive and usable on desktop and mobile browsers.
-- UI checklist: docs/UI.md
+Четири екрана: /login, /events, /registrations, /organizer. Vanilla JavaScript, семантичен HTML, CSS design tokens. Loading, empty, error, success; видим фокус, responsive 380/768/1280. Основният поток е вход → събития → записване → мои записвания → отмяна. Организаторският поток е чернова → преглед → запис. Доказателства и оставащи проверки в docs/UI.md.
 
 ## Architecture
-<!-- Exercise 3. One request traced through every layer, naming the file for each one,
-     plus one place where your own code does not match this layering. -->
+HTTP: public/app.js → POST /api/events/:id/register → app/http.py → Services.register в app/services.py → Repository.lock_event, registration_count и insert_registration в app/repository.py → app/db.py → SQL база → 201 или 409 → статус в UI.
+MCP: mcp-server/server.py → Services.session → Services.register → същите операции. Никакво второ правило за капацитет. SQLite BEGIN IMMEDIATE; PostgreSQL SELECT FOR UPDATE заключва събитието, докато транзакцията завърши. UNIQUE(user_id,event_id) е защита срещу дублиране. Отделен Repository държи SQL, Service решава правата и конфликтите. Отклонение от идеалното разделение: HTTP /health директно изпълнява техническа DB проверка, а business слой познава транзакционния обект; това не е път за достъп до потребителски данни. При растеж би се изнесло в отделен unit-of-work интерфейс и health service.
 
 ## Acceptance criteria
-<!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
-     test('AC-3 a booking that overlaps another is refused with 409', ...).
-     Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] A visitor who opens `/events` sees a list of upcoming published events with their title, date, location and available places.
-- [AC-2] A visitor who selects an event sees its full description, date, time, location and maximum capacity.
-- [AC-3] A user who enters a valid email and password can sign in and access the events list.
-- [AC-4] A signed-in user who registers for an event with available places sees a confirmation message and the number of available places decreases by one.
-- [AC-5] A signed-in user who tries to register for a full event sees the message "This event is full" and no registration is created.
-- [AC-6] A signed-in user who cancels an existing registration sees a confirmation message and the number of available places increases by one.
-- [AC-7] An administrator who creates or edits an event sees the updated event information in the events list.
-- [AC-8] An administrator who opens an event's participant list sees the names and email addresses of its registered users.
-
-
-### Slice 1: sign-in and the upcoming events list
-- [AC-9] A visitor who opens `/events` without signing in is redirected to `/login` and cannot see the events list.
-- [AC-10] A user who signs in with a seeded account sees the three seeded events dated today or later at `/events`, each displaying its title, date, location and number of available places.
-- [AC-11] When an event is deleted from the database and the user reloads `/events`, that event no longer appears in the list.
-
+- [AC-1] Локален потребител с валидни данни влиза; грешна парола връща 401; паролата не е четима в БД; изходът обезсилва токена.
+- [AC-2] Влезлият член вижда само бъдещи събития и своите записвания; минало събитие не се записва.
+- [AC-3] При два едновременни опита за последно място само един успява; повторен опит е 409; няма допълнителен ред.
+- [AC-4] Отмяна на собствено записване дава 204 и освобождава място; чуждо дава 403; липса на сесия 401.
+- [AC-5] Организатор създава, редактира и изтрива свое събитие; не може чуждо; невалидни данни 422, капацитет под записаните 409.
+- [AC-6] Само организаторът собственик вижда имената и имейлите на участниците; друг потребител получава 403.
+- [AC-7] Потвърден Google имейл се свързва към съществуващ user ID; непотвърден се отказва; state е еднократен, PKCE е активен.
+- [AC-8] Валиден отговор от fake модел дава чернова; грешка, липсващ ключ или неподдържан етикет дава fallback; нищо не се записва.
+- [AC-9] MCP изброява седем инструмента, правилно обработва JSON-RPC и прилага същите ограничения за сесия, записване и собственост.
+- [AC-10] Cross-origin запис се отказва; изтекла сесия не е валидна; /health съобщава недостъпна БД без вътрешни подробности.
+- [AC-11] Миграции и seed могат да се пуснат повторно; демо член вижда четири събития; липсваща production конфигурация се отказва.
 
 ## Traceability
-<!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
-| Criterion | Test |
+| Criterion | Test (tests/test_project.py) |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | test_01_login_and_database |
+| AC-2 | test_02_upcoming_and_personal |
+| AC-3 | test_03_capacity_duplicate_concurrency |
+| AC-4 | test_04_rest_cancel_ownership |
+| AC-5 | test_05_organizer_crud_validation |
+| AC-6 | test_06_attendee_privacy |
+| AC-7 | test_07_google_verified_link_and_session |
+| AC-8 | test_08_model_draft_success_and_fallback |
+| AC-9 | test_09_mcp_shared_permissions |
+| AC-10 | test_10_security_and_failures |
+| AC-11 | test_11_seed_and_config |
 
 ## Spec vs result
-<!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
-
-### Slice 1 — Sign-in and the upcoming events list
-
-**Passed criteria:**
-
-- **AC-9:** An unauthenticated visitor who opens `/events` is redirected to `/login`. Verified manually.
-- **AC-10:** A user who signs in with the seeded account sees all three seeded events dated today or later, including their titles, dates, locations and available places. Verified manually.
-- **AC-11:** After deleting an event directly from the SQLite database and reloading `/events`, the deleted event no longer appears in the list. Verified manually.
-
-**Missed or reinterpreted requirements:**
-
-- The original wording of AC-10 did not explicitly define what qualifies as an upcoming event. The implementation includes events dated today or later.
-- No other deviations from the three Slice 1 acceptance criteria were observed during manual verification.
-- Verification in this slice was limited to AC-9, AC-10 and AC-11. The other acceptance criteria have not been evaluated as part of this slice.
-
-**Changes to the specification:**
-
-- Clarified AC-10 to explicitly define upcoming events as events dated today or later, matching the implemented date filter.
+- Локалните интеграционни тестове преминават; HTTP и MCP използват общ слой. Реален Google, Gemini и Neon още не са проверени, защото няма предоставени акаунти и ключове.
+- Вместо непроверена публична регистрация, локални акаунти се създават от оператор; това намалява риска от предварително присвояване на чужд имейл. Тази проектна чернова трябва да бъде прегледана и приета от студента.
+- Първият вариант имаше SQL в услугите; разделен е в Repository. Тестът за последно място е изпълнен с две отделни DB връзки/адаптери.
+- Браузърният тест е написан, но текущата среда блокира localhost в Chromium. Не е отчетен като успешен.

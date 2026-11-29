@@ -1,72 +1,39 @@
-# Exercise 1 · MCP server
+# MCP server – ClubEvents
 
-Your hand-written MCP server lives in this folder. Write it in any language you like. The full task is on the exercise page; this file is the short version plus your notes.
+JSON-RPC 2.0, newline-delimited JSON по stdin/stdout, без SDK. Стартира се от корена:
 
-## What is already here
+```sh
+npm run --silent mcp
+```
 
-| File | What it is |
-|---|---|
-| `lectures.json` | The course lectures. Your first tool reads this file. |
-| `messages.jsonl` | The messages a client sends, in order, with what your server must answer. |
-| `check.mjs` | The self-check. It starts your server, sends those messages and tells you what is wrong. |
+Примерни съобщения в `messages.jsonl`. При `initialize` се договаря версия, `tools/list` връща име/описание/schema, `tools/call` извиква инструмента. Notifications нямат response. stdout е само протокол; не пишете логове там.
 
-## The two tools
+За лекциите не трябва token. За проектни данни първо `npm run seed`, после:
 
-1. **`find_lecture`**: everyone writes this one. Input: `number` (1 to 10). It returns the title and topics of that lecture from `lectures.json`. A number outside the range is not a crash and not a protocol error: it is a result with `isError: true` and a readable message.
-2. **One of your own**: anything useful that reads local data. Give it a description a model can choose by. Every tool needs one: the self-check applies the same rule to all of them, because a description is the only thing a model reads when it decides what to call.
+```sh
+python3 -m app.admin token --email student@example.test
+```
 
-## Where this goes next
+Въведете локалната демо парола. Копирайте изведения token като `MCP_SESSION_TOKEN` в локалната `.env` или environment. Не го commit-вайте. Действителният токен изтича за 24 часа и може да бъде отнет чрез logout (на същата сесия). Стартирайте MCP. `upcoming_events`, `my_registrations`, `register`, `cancel_registration`, `draft_event` използват същите service функции като API; последният изисква организатор.
 
-Do not throw this folder away after Exercise 1. From Exercise 3 it becomes **your project's own MCP server**: the same protocol loop, with the tools rewired from `lectures.json` to your real data. Its tools call exactly the same service functions your HTTP routes call, so a tool obeys the same rules an API request does, and it carries a user (the `MCP_TOKEN` in `.env.example`) so it may do what that person may do and no more.
+Локална smoke проверка на процеса:
 
-That is the whole design, and it is one sentence: **one set of rules, two front doors.** An MCP tool that writes its own database query is a second way into your data with none of your rules on it, and Exercise 5 is very good at finding those.
+```sh
+node mcp-server/check-local.mjs
+```
 
-Add an `mcp` script to `package.json` (`"mcp": "node mcp-server/server.js"`) so your agent, CI and the lecturer can all start the server the same way.
+Официална проверка след копиране в курса (запазете оригиналния `check.mjs`, `messages.jsonl`, `lectures.json`):
 
-## Run the self-check
-
-```bash
-node mcp-server/check.mjs -- <your start command>
-# for example
-node mcp-server/check.mjs -- node mcp-server/server.js
-node mcp-server/check.mjs -- python3 mcp-server/server.py
-# once you have added the mcp script
+```sh
 node mcp-server/check.mjs -- npm run --silent mcp
 ```
 
-It prints one line per check. Fix the failures yourself: the agent may explain a message or review your handler, but it must not write the protocol code for you.
+В Gemini CLI в codespace проверете `gemini mcp add --help`, добавете stdio server с `gemini mcp add clubevents npm run --silent mcp` (ако синтаксисът на версията изисква `--`, следвайте help), отворете Gemini, изпълнете `/mcp`, задайте въпрос „Какви събития предстоят?“ без да назовавате tool. Проверете резултата и после изпробвайте друга формулировка на tool описанието. Не давайте token в prompt; той се подава чрез средата. Ако използвате env config на клиента, не commit-вайте файл с токена.
 
-## How to start it
-<!-- The exact command, so the lecturer can run your server too. -->
+## Запис от реална сесия с агент
+Не е проведена Gemini CLI сесия тук. Добавете действителна подкана, избрания tool, съкратен резултат (без лични данни) и дата след свързването.
 
-npm run --silent mcp
-
-## Session transcript
-<!-- Paste one full session: initialize, the reply, tools/list, one good tools/call, one that fails. -->
-
-got: {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"me","version":"1.0.0"}}}
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"lectures","version":"0.1.0"}}}
-
-
-got: {"jsonrpc":"2.0","method":"notifications/initialized"}
-
-
-got: {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_lecture","description":"Return the title and topics of one course lecture by its number, 1 to 12. Use it when asked what a lecture covers.","inputSchema":{"type":"object","properties":{"number":{"type":"integer","description":"Lecture number, 1 to 12"}},"required":["number"]}},{"name":"list_lectures","description":"List the number and title of every course lecture. Use it when asked what the course covers.","inputSchema":{"type":"object","properties":{}}}]}}
-
-
-got: {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":5}}}
-{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"Lecture 5: What the agent built, part 1. Topics: HTTP, REST vs GraphQL, data modeling, ORM, layers"}],"isError":false}}
-
-
-got: {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":99}}}
-{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"There is no lecture 99. The course has lectures 1 to 12."}],"isError":true}}
-
-## The description experiment
-<!-- Three sentences: what you changed in the description, whether the model chose the tool differently, and why you think so. -->
-
-I changed the find_lecture description from a detailed explanation to a more general one.
-The model behaved slightly differently when asked about lecture 7 but overall no issues.
-This suggests that tool descriptions slightly help the model to decide when a tool is relevant.
-
-
+## Експеримент с описание
+1. Запишете какво избира агентът с текущото описание на `upcoming_events`.
+2. Временно направете описанието по-неясно в локален branch и задайте същия въпрос; възстановете го.
+3. Запишете наблюдаваната разлика и причината, поради която описанието има значение. Не измисляйте наблюдения.

@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+*.db*
+.venv
+__pycache__
+.coverage
+node_modules
+tests

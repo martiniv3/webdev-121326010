@@ -1,30 +1,15 @@
 {
-  "name": "webdev-121326010",
+  "name": "club-events",
   "version": "1.0.0",
-  "description": "This repository is your workspace for the whole course: Exercise 1 in `mcp-server/`, and your project (Exercises 2–5) in the rest of it. Everything runs in your browser through GitHub Codespaces, so nothing needs to be installed on your laptop.",
-  "main": "src/app.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "private": true,
   "scripts": {
-    "start": "node src/app.js",
-    "test": "node --test",
-    "mcp": "node mcp-server/server.js"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^11.10.0",
-    "express": "^5.1.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/martiniv3/webdev-121326010.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/martiniv3/webdev-121326010/issues"
-  },
-  "homepage": "https://github.com/martiniv3/webdev-121326010#readme"
+    "start": "node scripts/python.mjs -m app.http",
+    "seed": "node scripts/python.mjs -m app.admin seed",
+    "migrate": "node scripts/python.mjs -m app.admin migrate",
+    "mcp": "node scripts/python.mjs mcp-server/server.py",
+    "test": "node scripts/python.mjs -m unittest discover -s tests -v",
+    "coverage": "node scripts/python.mjs -m coverage run --branch -m unittest discover -s tests && node scripts/python.mjs -m coverage report --fail-under=80 && node scripts/python.mjs -m coverage report --rcfile=.coverage-services.ini",
+    "traceability": "node checks/traceability.mjs",
+    "test:ui": "node scripts/python.mjs tests/browser_check.py"
+  }
 }

@@ -1,69 +1,44 @@
-c# Instructions for the agent
-
-Read this file at the start of every session. Keep it short and correct; update it when the project changes.
+# Instructions for the agent
 
 ## Project
-Club Events is a responsive web application for a university student club. Students can discover upcoming events, register for available places and manage their registrations. Club administrators can create and manage events and view participants. See `SPEC.md` for the full requirements and acceptance criteria.
+ClubEvents е платформа за студентски клубни събития. Прочети SPEC.md преди всяка промяна.
 
 ## Commands
-- Install: `npm install`
-- Run: `npm start`
+- Install: `python -m pip install -r requirements.txt -r requirements-dev.txt`
+- Run: `npm run seed` (само development), `npm start`
 - Test: `npm test`
+- Coverage: `npm run coverage` (80% общо Python, 100% service; branch включен)
 - MCP server: `npm run --silent mcp`
+- Traceability: `npm run traceability`
+- UI: `python -m playwright install chromium`, `npm run test:ui`
 
 ## Conventions
-- Keep HTTP routes in `src/routes/`, business logic in `src/services/`, database access in `src/data/`, and frontend files in `public/`.
-- Business rules must be implemented in service functions shared by the HTTP API and MCP tools. SQL queries must stay in the data layer.
-- Store database schema changes as numbered migrations in `migrations/`.
-- Use consistent camelCase naming for JavaScript variables and functions.
-- Return clear and consistent error responses from the HTTP API, using appropriate HTTP status codes.
-- Add tests for business rules and important authentication behavior.
+Python 3.12, snake_case, HTTP Problem със status и четим текст. Не връщай парола, session hash или OAuth state в DTO. Номерирани миграции. JSON, UTC, параметризирани SQL заявки.
 
 ## Layers
-<!-- Fill in the file or folder for each layer. -->
-Requests arrive two ways and both end in the same place:
-
-- HTTP route handler → service → data access → database
-- MCP tool → **the same service** → data access → database
-
-A route handler reads the request and turns a result into a status code. A service holds the
-rules and knows nothing about HTTP or about MCP. Only the data layer writes SQL. An MCP tool
-that talks to the database directly is a second, unguarded way into your data: never add one.
+- HTTP: app/http.py → Services в app/services.py → app/repository.py → app/db.py → DB.
+- MCP: mcp-server/server.py → същите Services → същите данни.
+- UI: public/index.html, app.js, style.css; DOM textContent вместо innerHTML за потребителски данни.
+- Правилата са в Services; SQL е в Repository. Техническият health endpoint проверява DB.
 
 ## The model feature
-<!-- Provider, env var, and the call site. -->
-- The provider is named in exactly one file:
-- The key comes from an environment variable and is never committed or logged.
-- Every call has a timeout and a deterministic fallback, so the app still works when the provider is down or rate-limited.
-- The model's output is re-checked against real data before anything is saved or shown.
-- Tests never call the provider: they pass in a fake client.
+- Gemini API се извиква само от app/model.py; GEMINI_API_KEY е в средата.
+- Валидация, timeout, deterministic fallback; тествай с fake client, без мрежа. Няма запис на чернова до потвърждение. Не логвай идеи.
 
 ## The MCP server
-<!-- Where it lives and how it authenticates. -->
-- Lives in `mcp-server/`, grew out of Exercise 1.
-- Every tool calls a service function; none touches the data layer or the database directly.
-- It carries a user, and enforces exactly the same authorization rules as the HTTP API.
-- Adding a tool means adding a row to the table in `SPEC.md` too.
+- mcp-server/server.py, JSON-RPC stdio без SDK; MCP_SESSION_TOKEN е нормална сесия.
+- Не допускай директни SQL заявки от MCP. Нов инструмент се добавя и в SPEC.md.
 
 ## Tests and coverage
-- Every acceptance criterion in `SPEC.md` has an id like `AC-3`, and a test whose title contains that id.
-- The coverage gate runs in CI: 100% of the service layer, 80% overall.
-- A test is evidence. Changing a test so the code passes destroys the evidence.
+- Всеки AC-n има автоматичен тест. За бизнес отказ тествай и HTTP status, и състояние на БД.
+- 100% service и 80% общ Python, с branch coverage. UI браузърните тестове се изпълняват отделно.
 
 ## Always ask before
-- deleting files or folders
-- editing a migration that has already run
-- installing or removing dependencies
-- pushing, tagging or changing CI
-- anything that touches secrets or `.env`
-- changing an authentication or authorization rule
-- adding, renaming or removing an MCP tool
-- changing a coverage threshold
-- sending user data to a third-party model
+- Изтриване на файлове, промяна на изпълнена миграция или инсталиране на зависимост.
+- Push, tag, deploy, промяна на CI, прагове, права, OAuth или MCP инструменти.
+- Достъп до .env или реални ключове, изпращане на данни към външен модел.
 
 ## Never
-- commit secrets, passwords, API keys or an OAuth client secret
-- weaken or delete a test to make it pass
-- lower a coverage threshold or switch off a CI job to make the build green
-- add an MCP tool that reaches past the service layer
-- log a prompt that contains somebody's personal data
+- Не публикувай тайни, не отслабвай тест или праг за зелен CI.
+- Не заобикаляй услугите от HTTP/MCP, не логвай лични данни или токени.
+- Не измисляй резултати от тестове, usage, peer review или deployment.

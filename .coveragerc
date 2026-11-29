@@ -1,0 +1,5 @@
+[run]
+branch = True
+source = app,mcp-server
+[report]
+show_missing = True
