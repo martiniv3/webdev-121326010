@@ -1,7 +1,14 @@
 # Readiness report: ClubEvents
 
 ## 1. Live URL and how to verify it
-Не е разгърнато. course.json liveUrl е празен. След Render/Neon setup впиши реалния HTTPS адрес, отвори /health, влез с предоставен тестов акаунт, запиши се и презареди. Локално /health е проверен чрез HTTP тест. Публичният адрес остава задължителен.
+Приложението е публикувано в Render:
+https://clubevents-121326010.onrender.com
+
+Как проверих: публичният /health връща HTTP 200.
+Входът с Google работи успешно.
+Потребителят и създаденото събитие са проверени
+в онлайн PostgreSQL базата Neon.
+Официалната проверка ex4 премина 33/34.
 
 ## 2. Environment variables
 | Name | Purpose | Source | Secret |
@@ -33,17 +40,17 @@
 - Локалните API тестове проверяват 401, 403, CSRF origin/custom header, expiry, собственост, капацитет. SQL параметризиран; DOM textContent; CSP.
 - Cookies HttpOnly (не се четат от JS), SameSite=Lax (ограничава cross-site), Secure в production (само HTTPS), Max-Age 86400. OAuth state еднократен.
 - Примерни демо пароли са само за локални .test акаунти и не се seed-ват в production. Няма въведени действителни ключове.
-- Git history и публичен HTTPS не са проверени, защото няма студентско repo/deploy. Изпълни `git log -p --all`, `git status --ignored` и course checks след качване. Не публикувай .env.
+- Публичният HTTPS адрес е проверен успешно. Пълният одит на Git history остава отделна проверка. Изпълни `git log -p --all`, `git status --ignored` и course checks след качване. Не публикувай .env.
 
 ## 7. Known gaps, ranked by risk
-1. Не е проверено публично разгръщане, Neon persistence и OAuth. Изпълни deployment и CI.
-2. Реално AI извикване не е проверено; избери наличен модел и ключ, пробвай и без ключ.
+1. Публичното разгръщане, Neon и OAuth работят. Постоянството на данните след повторен deploy и CI gating трябва да се документират отделно.
+2. Реалното AI генериране работи. Отказът на доставчика е тестван локално чрез симулация.
 3. Автоматизираните браузърни проверки са успешни. Остават пълна клавиатурна навигация, 200% zoom, ръчен преглед на контраста и DevTools waterfall.
 4. Peer review не е направена; обмен на repo и регресионни commits след истинска рецензия.
 5. Rate limiter е in-memory, за един процес; Python http.server е учебна реализация, не hardened production stack. При растеж – WSGI/ASGI сървър, shared rate limit, мониторинг. Довереният оператор отговаря за проверка на локалните имейли.
 
 ## 8. Model feature
-Gemini 2.5 Flash. Само доброволно въведена идея + инструкции се изпращат. Официален ценоразпис проверен на 24.11.2026: https://ai.google.dev/gemini-api/docs/pricing/ — $0.30/1M input text и $2.50/1M output (вкл. thinking). Примерна сметка за 300 input + 200 output: 300×0.30/1 000 000 + 200×2.50/1 000 000 = $0.00059. Това е оценка, не измерено извикване. При промяна на модел/цена преизчисли. AC-8 проверява липса на ключ, грешен отговор и fake success. Реалният доставчик предстои.
+Gemini 2.5 Flash. Само доброволно въведена идея + инструкции се изпращат. Официален ценоразпис проверен на 24.11.2026: https://ai.google.dev/gemini-api/docs/pricing/ — $0.30/1M input text и $2.50/1M output (вкл. thinking). Примерна сметка за 300 input + 200 output: 300×0.30/1 000 000 + 200×2.50/1 000 000 = $0.00059. Това е оценка, не измерено извикване. При промяна на модел/цена преизчисли. AC-8 проверява липса на ключ, грешен отговор и fake success. Реалното генериране чрез Gemini API е успешно проверено в публичното приложение.
 
 
 ### Provider down / fallback
@@ -61,11 +68,10 @@ Timeout на заявката: 8 секунди.
 
 Как проверих: AC-8 и npm run test:ui.
 Симулираният отказ и успешният модел преминаха
-проверките на 29.11.2026. Реална заявка към
-Gemini все още не е проверена.
+проверките на 29.11.2026. Реална заявка към Gemini е успешно проверена на 29.11.2026.
 
 ## 9. MCP
-Локален stdio server с пет проектни инструмента и два учебни. Токенът се проверява от нормалната Services.session при всяко извикване. Няма администраторски права или публичен MCP endpoint; не е необходимо да се излага на интернет. HTTP и MCP използват общ бизнес слой. AC-9 проверява протокол и права. Реален Gemini CLI клиент предстои.
+Локален stdio server с пет проектни инструмента и два учебни. Токенът се проверява от нормалната Services.session при всяко извикване. Няма администраторски права или публичен MCP endpoint; не е необходимо да се излага на интернет. HTTP и MCP използват общ бизнес слой. AC-9 проверява протокол и права. Интеграцията на новия Python MCP сървър с реален Gemini CLI клиент не е проверена.
 
 
 ### MCP permissions – кой може да извиква инструментите
@@ -92,8 +98,7 @@ MCP използва същия service layer като REST API.
 
 Как проверих: AC-9 и node mcp-server/check-local.mjs.
 Локалният протокол премина успешно 8 JSON-RPC
-проверки на 29.11.2026. Реалното свързване
-с Gemini CLI предстои.
+проверки на 29.11.2026. Допълнителните Gemini CLI сесии са пропуснати.
 
 ## 10. How I checked – доказателства
 
@@ -116,5 +121,30 @@ MCP използва същия service layer като REST API.
 
 Снимки на интерфейса: docs/screenshots/.
 Измерванията са локални, не от публичен deploy.
-Google OAuth, реалният Gemini API, Neon и Render
-все още предстоят.
+Google OAuth, Gemini API, Neon и Render са успешно проверени в публичното приложение.
+
+
+## 11. Production verification - 29.11.2026
+
+| Component | Result | Evidence |
+|---|---|---|
+| Render | PASS | Public application loads |
+| HTTPS | PASS | Official exercise 4 check |
+| Health endpoint | PASS | HTTP 200 |
+| Neon PostgreSQL | PASS | Tables and stored records verified |
+| Google OAuth | PASS | Successful Google sign-in |
+| Organizer permissions | PASS | Organizer panel accessible |
+| Gemini API | PASS | Real AI-generated event proposal |
+| Event creation | PASS | Event visible in Neon |
+
+The initial deployment failed because the required
+production configuration was incomplete. Adding the
+correct BASE_URL and Google OAuth credentials resolved
+the startup failure.
+
+The actual Gemini model is controlled by GEMINI_MODEL
+in Render. The earlier pricing calculation is a
+historical estimate for Gemini 2.5 Flash, not a
+measurement of the production request.
+
+Remaining manual checks are recorded in docs/UI.md.
