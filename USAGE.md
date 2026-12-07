@@ -30,6 +30,3 @@ The Gemini session costs were not recorded.
 
 Exact ChatGPT token statistics are unavailable and
 are not included in the numerical totals.
-
-Further Gemini CLI sessions were not performed
-for the Python implementation.

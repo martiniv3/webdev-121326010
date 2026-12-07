@@ -59,7 +59,7 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Changed by agent: SQL е отделен в Repository; публична непотвърдена регистрация е изключена; добавен е реален race test с отделни DB обекти.
 - Changed by hand: няма документирана ръчна промяна от студента в тази сесия.
 
-## Следващи записи (попълва студентът след реална работа)
+## Следващи записи
 Дата, Goal, Delegated, Checkpoints, Went wrong, Changed by hand. Добавяй отделен запис за всяка сесия и не представяй черновата като собствена проверка.
 
 ## 2026-11-29 · Testing, deployment and external integrations
