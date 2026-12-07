@@ -1,4 +1,12 @@
 :root{
+  --font-brand:1.25rem;
+  --font-base:1rem;
+  --font-secondary:.9rem;
+  --font-h1:clamp(1.9rem,4vw,3.3rem);
+  --font-h2:1.35rem;
+  --font-h3:1.1rem;
+  --font-xs:.8rem;
+  --font-small:.85rem;
   --bg:#f5f7fb;
   --paper:#fff;
   --ink:#14263b;
@@ -58,7 +66,7 @@ header{
 .brand{
   font-weight:800;
   text-decoration:none;
-  font-size:1.25rem;
+  font-size:var(--font-brand);
   display:flex;
   align-items:center;
   gap:var(--s2)
@@ -71,7 +79,7 @@ header{
   border-radius:var(--small-radius);
   width:42px;
   height:42px;
-  font-size:1rem
+  font-size:var(--font-base)
 }
 nav{
   display:flex;
@@ -95,30 +103,30 @@ footer{
   border-top:1px solid var(--line);
   padding-block:var(--s5);
   color:var(--muted);
-  font-size:.9rem
+  font-size:var(--font-secondary)
 }
 h1,h2,h3,p{
   margin-top:0
 }
 h1{
-  font-size:clamp(1.9rem,4vw,3.3rem);
+  font-size:var(--font-h1);
   line-height:1.12;
   margin-bottom:var(--s4);
   letter-spacing:-.035em
 }
 h2{
-  font-size:1.35rem;
+  font-size:var(--font-h2);
   margin-bottom:var(--s3)
 }
 h3{
-  font-size:1.1rem;
+  font-size:var(--font-h3);
   margin-bottom:var(--s2)
 }
 p{
   margin-bottom:var(--s4)
 }
 .eyebrow{
-  font-size:.8rem;
+  font-size:var(--font-xs);
   font-weight:800;
   letter-spacing:.12em;
   color:var(--brand)
@@ -162,13 +170,13 @@ p{
   padding:var(--s1) var(--s3);
   border-radius:var(--small-radius);
   font-weight:650;
-  font-size:.85rem
+  font-size:var(--font-small)
 }
 .muted{
   color:var(--muted)
 }
 .small{
-  font-size:.85rem
+  font-size:var(--font-small)
 }
 .message{
   min-height:1.5em;
@@ -235,7 +243,13 @@ button,.button{
 }
 button:disabled{
   cursor:not-allowed;
-  opacity:.7
+  background:var(--bg);
+  color:var(--muted);
+  border-color:var(--line)
+}
+input::placeholder,textarea::placeholder{
+  color:var(--muted);
+  opacity:1
 }
 .skip{
   position:absolute;
@@ -278,7 +292,7 @@ button:disabled{
 }
 .club{
   color:var(--brand);
-  font-size:.85rem;
+  font-size:var(--font-small);
   font-weight:750
 }
 .capacity{
@@ -319,7 +333,7 @@ fieldset{
 .tag-inputs label{
   display:flex;
   align-items:center;
-  font-size:.9rem
+  font-size:var(--font-secondary)
 }
 .tag-inputs input{
   width:auto
@@ -360,7 +374,7 @@ fieldset{
 }
 nav{
   gap:var(--s3);
-  font-size:.9rem
+  font-size:var(--font-secondary)
 }
 .bar{
   align-items:flex-start

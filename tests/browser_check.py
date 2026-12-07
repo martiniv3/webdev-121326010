@@ -50,6 +50,8 @@ def run():
                 length=max(end for start,end in coverage);used=0
                 for i in range(length):
                     ranges=[(end-start,count) for (start,end),count in coverage.items() if start<=i<end];used+=bool(ranges and min(ranges)[1])
+                assert length > 0, "No JavaScript coverage collected"
+                assert used * 100 >= 80 * length, f"JavaScript coverage below 80%: {100*used/length:.1f}%"
                 print('PASS: browser login, events, filters, keyboard, registrations, error/retry, organizer CRUD and model fallback/success; all 4 screens at 380/768/1280.');print('WCAG text contrast:',json.dumps(ratios));print('Local request timing (organizer, includes interactions):',json.dumps(metrics));print(f'V8 JavaScript character coverage (browser run): {100*used/length:.1f}%');browser.close()
         finally:server.shutdown();server.server_close();thread.join()
 if __name__=='__main__':run()

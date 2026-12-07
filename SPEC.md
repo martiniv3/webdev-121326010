@@ -69,20 +69,30 @@ MCP: mcp-server/server.py → Services.session → Services.register → същ�
 ## Traceability
 | Criterion | Test (tests/test_project.py) |
 | --- | --- |
-| AC-1 | test_01_login_and_database |
-| AC-2 | test_02_upcoming_and_personal |
-| AC-3 | test_03_capacity_duplicate_concurrency |
-| AC-4 | test_04_rest_cancel_ownership |
-| AC-5 | test_05_organizer_crud_validation |
-| AC-6 | test_06_attendee_privacy |
-| AC-7 | test_07_google_verified_link_and_session |
-| AC-8 | test_08_model_draft_success_and_fallback |
-| AC-9 | test_09_mcp_shared_permissions |
-| AC-10 | test_10_security_and_failures |
-| AC-11 | test_11_seed_and_config |
+| AC-1 | test_AC_1_login_and_database |
+| AC-2 | test_AC_2_upcoming_and_personal |
+| AC-3 | test_AC_3_capacity_duplicate_concurrency |
+| AC-4 | test_AC_4_rest_cancel_ownership |
+| AC-5 | test_AC_5_organizer_crud_validation |
+| AC-6 | test_AC_6_attendee_privacy |
+| AC-7 | test_AC_7_google_verified_link_and_session |
+| AC-8 | test_AC_8_model_draft_success_and_fallback |
+| AC-9 | test_AC_9_mcp_shared_permissions |
+| AC-10 | test_AC_10_security_and_failures |
+| AC-11 | test_AC_11_seed_and_config |
 
 ## Spec vs result
-- Локалните интеграционни тестове преминават; HTTP и MCP използват общ слой. Реален Google, Gemini и Neon още не са проверени, защото няма предоставени акаунти и ключове.
-- Вместо непроверена публична регистрация, локални акаунти се създават от оператор; това намалява риска от предварително присвояване на чужд имейл. Тази проектна чернова трябва да бъде прегледана и приета от студента.
-- Първият вариант имаше SQL в услугите; разделен е в Repository. Тестът за последно място е изпълнен с две отделни DB връзки/адаптери.
-- Браузърният тест е написан, но текущата среда блокира localhost в Chromium. Не е отчетен като успешен.
+
+- Локалните интеграционни тестове преминаха успешно. HTTP и MCP използват общ сервизен слой.
+- Google OAuth е проверен в публичното приложение с реален Google акаунт.
+- Входът с имейл и парола е проверен с демонстрационен потребител.
+- Gemini API е проверен чрез генериране на предложение в организаторския панел.
+- Neon PostgreSQL съхранява производствените данни. Запазването им след повторно публикуване е проверено.
+- Приложението е публикувано в Render чрез HTTPS.
+- GitHub Actions успешно изпълнява автоматизираните тестове, проверките за покритие, PostgreSQL тестовете, браузърните тестове и Docker build.
+- Render публикува автоматично след успешни CI проверки.
+- Браузърните тестове преминаха успешно при 380, 768 и 1280 пиксела. Проведени са и ръчни UI проверки.
+- Локалните акаунти се създават от доверен оператор вместо чрез непотвърдена публична регистрация.
+- SQL операциите са отделени в Repository. Бизнес правилата са в Services.
+- MCP протоколът и инструментите са локално тествани.
+

@@ -82,6 +82,7 @@ function eventCard(e, actions){
 }
 function login(){
   view('login');
+  message('login-status','Въведете имейл и парола.');
   if(!google){
     $('#google').hidden=true;
     $('#google-info').textContent='Google входът не е настроен в тази среда.';
@@ -90,13 +91,16 @@ function login(){
     ev.preventDefault();
     const b=$('button',ev.target);
     b.disabled=true;
+    ev.target.setAttribute('aria-busy','true');
     message('login-status','Влизане…');
     try{
       await api('/api/login','POST',Object.fromEntries(new FormData(ev.target)));
+      message('login-status','Успешен вход.','success');
       location.assign('/events');
     }catch(e){
       message('login-status',e.message,'error');
     }finally{
+      ev.target.setAttribute('aria-busy','false');
       b.disabled=false;
     }
   });

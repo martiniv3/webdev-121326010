@@ -23,12 +23,11 @@ jobs:
           node-version: '22'
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: npm test
+      - run: python -m playwright install --with-deps chromium
       - run: npm run coverage
       - run: npm run traceability
       - run: npm test
         env:
           TEST_POSTGRES_URL: postgresql://course:local_ci_only@localhost:5432/clubevents
-      - run: python -m playwright install --with-deps chromium
-      - run: npm run test:ui
       - run: docker build -t clubevents:ci .
       # coverage config: whole Python code fail_under = 80; service fail_under = 100
