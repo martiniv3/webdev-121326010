@@ -111,6 +111,48 @@ class Project(unittest.TestCase):
             with self.assertRaises(RuntimeError):config()
         with patch.dict(os.environ,{'APP_ENV':'development','DATABASE_URL':self.path,'BASE_URL':'http://localhost:3000','PORT':'3000'}):self.assertEqual(config()['port'],3000)
 
+    def test_AC_12_events_require_sign_in(self):  # AC-12
+        """AC-12: the event listing API sends no event data to a guest."""
+        code, result, _ = self.request('/api/events')
+        self.assertEqual(code, 401)
+        self.assertTrue(result['message'])
+        self.assertNotIn(self.data['title'], json.dumps(result))
+
+    def test_AC_13_seeded_events_after_sign_in(self):  # AC-13
+        """AC-13: the demo member signs in and lists the events seeded in the database."""
+        self.s.delete_event(self.org, self.eid)
+        seed(self.s)
+        credentials = {'email': 'student@example.test', 'password': 'DemoOnly2026!'}
+        code, _, headers = self.request('/api/login', 'POST', credentials)
+        self.assertEqual(code, 200)
+        token = headers['Set-Cookie'].split(';', 1)[0].split('=', 1)[1]
+
+        code, events, _ = self.request('/api/events', token=token)
+        self.assertEqual(code, 200)
+        self.assertEqual(len(events), 4)
+        seeded = next(event for event in events if event['title'] == 'Вечер на уеб разработката')
+        self.assertEqual(seeded['location'], 'ТУ – София, зала 1153')
+        self.assertEqual(seeded['free'], 24)
+        for event in events:
+            self.assertTrue(event['title'])
+            self.assertTrue(event['location'])
+            self.assertGreaterEqual(event['free'], 0)
+            self.assertLessEqual(event['free'], event['capacity'])
+            self.assertGreater(datetime.fromisoformat(event['starts_at']), datetime.now(timezone.utc))
+
+    def test_AC_14_reload_reflects_deleted_event(self):  # AC-14
+        """AC-14: the next read no longer includes a deleted event."""
+        code, before, _ = self.request('/api/events', token=self.ta)
+        self.assertEqual(code, 200)
+        self.assertIn(self.eid, [event['id'] for event in before])
+
+        code, _, _ = self.request('/api/events/' + self.eid, 'DELETE', token=self.to)
+        self.assertEqual(code, 204)
+
+        code, after, _ = self.request('/api/events', token=self.ta)
+        self.assertEqual(code, 200)
+        self.assertNotIn(self.eid, [event['id'] for event in after])
+
 # unittest accepts dynamically named attributes; retain the exact AC identifier in output.
 for method_name in list(vars(Project)):
     if method_name.startswith('test_'):
