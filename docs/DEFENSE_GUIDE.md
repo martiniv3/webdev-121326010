@@ -26,10 +26,10 @@
 | AI цена? | READINESS.md: пример $0.00059 при 300 input, 200 output (официални цени проверени 24.11.2026). Реалните tokens се отчитат от доставчика. Недетерминираните отговори не се сравняват за точен текст в тест. |
 | MCP? | mcp-server/server.py handle. initialize, tools/list, tools/call; description/schema позволяват на модел да избере. Няма SDK. MCP session token дава права на конкретния user. HTTP и MCP споделят Services. |
 | CSR vs SSR? | HTML shell от server; JS fetch и DOM в browser. public/app.js events/registrations/organizer. SSR може да подобри първи render, но изисква template pipeline. |
-| UI states? | Loading, empty, error/retry, success. Design tokens; breakpoint и focus-visible. Покажи реалния браузър след проверка. |
-| Тестове и coverage? | tests/test_project.py: service + истински HTTP + fake OAuth/Gemini, race, MCP. Coverage измерва изпълнени редове и разклонения, не качество. 88% общо Python, 100% service; JS браузърни тестове отделно, още непотвърдени. |
+| UI states? | Loading, empty, error/retry и success. Design tokens и видим фокус. Четирите екрана са проверени в Chromium при 380, 768 и 1280 px. [UI доказателства](UI.md) |
+| Тестове и coverage? | `tests/test_project.py` проверява сервизния слой, реални HTTP заявки, едновременно записване, MCP и тестови OAuth/Gemini клиенти. 14 критерия са свързани с тестове. Локално са измерени 88% общо Python покритие и 100% за сервизния слой. [Успешна проверка при `0470686`](https://github.com/martiniv3/webdev-121326010/actions/runs/48964667048) |
 | CI и deploy? | ci.yml runs on push/PR; тестове, coverage thresholds, PostgreSQL, Playwright, docker build. Dockerfile Python 3.12, nonroot. Render container се заменя, Neon пази данни. |
-| Кои пропуски? | READINESS.md: live URL/OAuth/Gemini/Neon/CI/браузър/peer review не са потвърдени тук, http.server и in-memory limiter не са за голям production трафик. Не твърди, че са проверени без доказателство. |
+| Какво е проверено в production? | Render публикува `0470686`, а публичният `/health` върна 200 и потвърди връзка с Neon. Входът с Google и заявка към Gemini са документирани от проверката на 29.11.2026. По-късно е измерен rollback в Render. [Доказателства и ограничения](../READINESS.md) |
 
 ## 3. Три ключови файла за отваряне
 `app/services.py` (register, google_user, cancel), `app/model.py` (draft/fallback), `tests/test_project.py` (AC-3, AC-7, AC-8, AC-9). За MCP отвори `mcp-server/server.py` до тях. Във VS Code Ctrl+P по име на файл, Ctrl+F по функция.

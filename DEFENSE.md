@@ -1,17 +1,17 @@
 # Defense – работни бележки за лично преглеждане
 
-Помощен план.
-Допълнителен подробен план: docs/DEFENSE_GUIDE.md.
+[Подробни бележки и примерни въпроси](docs/DEFENSE_GUIDE.md)
 
 ## Decisions I can defend
-- Where the rules live: app/services.py. HTTP и MCP споделят един метод за записване. SQL в Repository; транзакции в Database.
-- Data model: users, clubs, events, registrations и таблици за sessions/oauth_states; many-to-many чрез registrations.
-- Authentication: scrypt, state, PKCE, verified UserInfo и общ session token; доверено provision-ване на локалните акаунти.
-- Model: Gemini, текстова чернова, валидиране и fallback без запис.
-- Evidence: npm test, npm run coverage, npm run traceability; проверка с истински Google/Neon/браузър предстои.
+- Бизнес правилата са в `app/services.py`. HTTP и MCP използват един и същ метод за записване. `Repository` съдържа SQL заявките, а `Database` управлява транзакциите.
+- Потребителите и събитията имат връзка много-към-много чрез `registrations`. Таблиците `sessions` и `oauth_states` обслужват входа.
+- Паролите се хешират със scrypt. Входът с Google използва `state`, PKCE и потвърден имейл от UserInfo. И двата начина за вход издават еднакъв тип сесия.
+- Gemini дава чернова с проверени полета. При недостъпен модел има локално предложение. Запис в базата се прави след потвърждение от организатора.
+- В GitHub Actions за `0470686` минаха 14 теста, проверката на покритието, Chromium, PostgreSQL и Docker build. [CI изпълнение](https://github.com/martiniv3/webdev-121326010/actions/runs/48964667048)
+- Render публикува `0470686`. Публичният `/health` върна 200 и потвърди връзката с базата. Реалният Google вход, Gemini и постоянството на данните в Neon са документирани в [доклада за готовност](READINESS.md).
 
 ## The thing in this repository I did not write and cannot explain
-Студентът трябва да прегледа и да назове лично частите, които още не може да обясни; началният код е създаден с агент. Добри кандидати за учене: SELECT FOR UPDATE, PKCE, JSON-RPC handshake и branch coverage.
+Преди защита проследи в кода заключването `SELECT FOR UPDATE`, проверките `state` и PKCE, началното договаряне по JSON-RPC и измерването на coverage по разклонения. Подготви се да посочиш коя част все още изисква преглед от теб.
 
 ## Known gaps
-Публичен deploy и реален OAuth/AI, PostgreSQL тест, действителна peer review и визуална проверка са недовършени. Това са граници на текущия резултат, не преминати критерии.
+Ограничението за заявки се държи в паметта на един процес. При разширяване към няколко процеса е необходим общ лимит. Генерираните факти подлежат на проверка от организатора преди запазване.
