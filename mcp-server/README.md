@@ -6,7 +6,7 @@ JSON-RPC 2.0, newline-delimited JSON по stdin/stdout, без SDK. Старти
 npm run --silent mcp
 ```
 
-Примерни съобщения в `messages.jsonl`. При `initialize` се договаря версия, `tools/list` връща име/описание/schema, `tools/call` извиква инструмента. Notifications нямат response. stdout е само протокол; не пишете логове там.
+Съобщенията на оригиналната проверка са в `messages.jsonl`. При `initialize` се договаря версия, `tools/list` връща име, описание и схема, а `tools/call` извиква инструмент. За notifications няма отговор. На stdout се записват само протоколните отговори.
 
 За лекциите не трябва token. За проектни данни първо `npm run seed`, после:
 
@@ -22,18 +22,30 @@ python3 -m app.admin token --email student@example.test
 node mcp-server/check-local.mjs
 ```
 
-Официална проверка след копиране в курса (запазете оригиналния `check.mjs`, `messages.jsonl`, `lectures.json`):
+Оригинална проверка от упражнение 1:
 
 ```sh
 node mcp-server/check.mjs -- npm run --silent mcp
 ```
 
-В Gemini CLI в codespace проверете `gemini mcp add --help`, добавете stdio server с `gemini mcp add clubevents npm run --silent mcp` (ако синтаксисът на версията изисква `--`, следвайте help), отворете Gemini, изпълнете `/mcp`, задайте въпрос „Какви събития предстоят?“ без да назовавате tool. Проверете резултата и после изпробвайте друга формулировка на tool описанието. Не давайте token в prompt; той се подава чрез средата. Ако използвате env config на клиента, не commit-вайте файл с токена.
+Проверката мина 12/12 срещу Python сървъра на 12.12.2026. Списъкът в `lectures.json` следва 12-те лекции от [актуалната програма](https://webdev-course.tu-sofia.workers.dev/en/#syllabus).
 
-## Запис от реална сесия с агент
-Не е проведена Gemini CLI сесия тук. Добавете действителна подкана, избрания tool, съкратен резултат (без лични данни) и дата след свързването.
+## Протоколна сесия на 12.12.2026
 
-## Експеримент с описание
-1. Запишете какво избира агентът с текущото описание на `upcoming_events`.
-2. Временно направете описанието по-неясно в локален branch и задайте същия въпрос; възстановете го.
-3. Запишете наблюдаваната разлика и причината, поради която описанието има значение. Не измисляйте наблюдения.
+Локален Python MCP клиент стартира `npm run --silent mcp` с временна SQLite база и изпрати заявките по stdio. Клиентът извика инструментите изрично за проверка на протокола.
+
+| Заявка | Наблюдаван отговор |
+| --- | --- |
+| `initialize` | Сървър `clubevents`, протокол `2025-11-25`. |
+| `tools/list` | `find_lecture`, `list_lectures`, `upcoming_events`, `my_registrations`, `register`, `cancel_registration`, `draft_event`. |
+| `find_lecture` с номер 5 | `isError: false`. „Lecture 5: What the agent built, part 1. Topics: HTTP, REST vs GraphQL, data modeling, ORM, layers“. |
+| `find_lecture` с номер 99 | `isError: true`. „There is no such lecture. Available numbers: 1 to 12.“ |
+| `upcoming_events` без сесия | `isError: true`. „Влезте в профила си.“ |
+
+## Експеримент с описание на инструмент
+
+[Записът от упражнение 1 за JavaScript версията](https://github.com/martiniv3/webdev-121326010/blob/4d1e3a3d0e954f8588482cb22a664cc51f6f822e/mcp-server/README.md#the-description-experiment) съдържа първоначалната сесия и резултата от промяната в описанието. За текущата Python версия остава нова агентска сесия.
+
+1. В Codespaces отвори Copilot Chat в Agent mode или Gemini CLI. Настройките за MCP са в `.vscode/mcp.json` и `.gemini/settings.json`.
+2. Попитай „Какво обхваща лекция 7?“ без да посочваш инструмент. Запиши какво избира агентът и какъв отговор връща.
+3. В отделен локален клон промени само описанието на `find_lecture`, повтори въпроса в нова сесия и възстанови описанието. Запиши наблюдението и отчетените кредити или токени.

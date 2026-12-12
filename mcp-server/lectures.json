@@ -31,21 +31,31 @@
   },
   {
     "number": 7,
+    "title": "Identity and delivery",
+    "topics": "Authentication, permissions, sessions, Google sign-in, and continuous delivery on Render"
+  },
+  {
+    "number": 8,
+    "title": "Design patterns for the web",
+    "topics": "Patterns for middleware, adapters, dependency injection, caching, and handling retries"
+  },
+  {
+    "number": 9,
     "title": "Evaluating output",
     "topics": "Non-determinism, false positives, when to trust it"
   },
   {
-    "number": 8,
+    "number": 10,
     "title": "Testing and security of generated code",
     "topics": "Plus the classic attacks: CSRF, injection, DDoS"
   },
   {
-    "number": 9,
+    "number": 11,
     "title": "Working in someone else's codebase",
     "topics": "Mapping it, constraints, extending it"
   },
   {
-    "number": 10,
+    "number": 12,
     "title": "Inference economics and project defenses",
     "topics": "What running a model costs, and presenting your project"
   }
