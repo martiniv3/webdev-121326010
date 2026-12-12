@@ -1,199 +1,72 @@
 # Readiness report: ClubEvents
 
 ## 1. Live URL and how to verify it
-Приложението е публикувано в Render:
-https://clubevents-121326010.onrender.com
 
-Как проверих: публичният /health връща HTTP 200.
-Входът с Google работи успешно.
-Потребителят и създаденото събитие са проверени
-в онлайн PostgreSQL базата Neon.
-Официалната проверка ex4 премина 33/34.
+Приложението е публикувано в [Render](https://clubevents-121326010.onrender.com). Адресът е записан в `course.json`.
+
+Как проверих: на 12.12.2026 `node checks/ex4.mjs` премина **34/34**. Публичният `/health` върна 200 и потвърди връзката с базата. Страницата за вход се зареди по HTTPS.
+
+[GitHub Actions за комит `ba1343a`](https://github.com/martiniv3/webdev-121326010/actions/runs/47922800217) е успешен. Виждат се тестовете със SQLite и PostgreSQL, покритието, браузърният тест и Docker build. На 29.11.2026 са документирани входът с Google, създаване на събитие в Neon и запазването му след повторно публикуване. Това е запис от тогавашната проверка.
 
 ## 2. Environment variables
-| Name | Purpose | Source | Secret |
-|---|---|---|---|
-| APP_ENV | production/development | конфигурация | не |
-| PORT | HTTP port | Render/local | не |
-| BASE_URL | точен HTTPS origin/redirect | Render | не |
-| DATABASE_URL | PostgreSQL връзка | Neon | да |
-| GOOGLE_CLIENT_ID | OAuth ID | Google Cloud | не |
-| GOOGLE_CLIENT_SECRET | OAuth secret | Google Cloud | да |
-| GEMINI_API_KEY | AI access | Google AI Studio | да |
-| GEMINI_MODEL | избран модел | Google API | не |
-| MCP_SESSION_TOKEN | нормална сесия | локален CLI | да |
 
-Сесийните токени са непрозрачни случайни стойности с хеш в БД; SESSION_SECRET за подписване не е нужен, защото бисквитката не носи подписани данни.
+| Променлива | Предназначение | Източник | Тайна |
+| --- | --- | --- | --- |
+| `APP_ENV` | Development или production | Конфигурация на средата | Не |
+| `PORT` | HTTP порт | Render или локална среда | Не |
+| `BASE_URL` | Публичен HTTPS адрес и разрешен origin | Render | Не |
+| `DATABASE_URL` | Връзка към PostgreSQL или локален SQLite файл | Neon или локална среда | Да за Neon |
+| `GOOGLE_CLIENT_ID` | OAuth идентификатор на приложението | Google Cloud | Не |
+| `GOOGLE_CLIENT_SECRET` | OAuth удостоверяване на приложението | Google Cloud | Да |
+| `GEMINI_API_KEY` | Достъп до модела | Google AI Studio | Да |
+| `GEMINI_MODEL` | Избран Gemini модел | Конфигурация на средата | Не |
+| `MCP_SESSION_TOKEN` | Потребителска сесия за локалния MCP клиент | CLI на проекта | Да |
+
+Как проверих: сверих имената с `.env.example` и настройката на сесиите с `app/services.py`. Сесийните токени са случайни стойности с хеш в базата. За тях не е необходим `SESSION_SECRET`.
 
 ## 3. What happens when things fail
-- Локално симулирана недостъпна БД: /health → 503, API → 500 с общо съобщение, без stack trace. Проверено от AC-10.
-- Невалидни данни: 422; конфликт: 409. Проверено AC-3/5.
-- Лош deploy и rollback: неизпробван. Render → Deploys → избери последен работещ deploy → rollback; измери време, провери /health и данните. Не връщай разрушителна миграция без план.
+
+| Случай | Наблюдаван резултат и проверка |
+| --- | --- |
+| Недостъпна база | Симулирана локално в AC-10 и повторена на 12.12.2026. `/health` върна 503, а API върна четимо съобщение при неуспешна заявка. |
+| Невалиден JSON | Локален `POST /api/login` на 12.12.2026 с прекъснат JSON върна 400 и „Невалиден JSON.“ |
+| Публична липсваща страница | HTTP проверка на 12.12.2026 върна 404 и JSON с четимо съобщение. |
+| Проблемна версия | В локална репетиция с две копия на приложението връщането към предишната версия отне около 0.1 s. Предишното заглавие се върна, `/health` отговори с 200 и същите четири демо събития останаха достъпни в SQLite. Измерване в Render остава за проверка. |
 
 ## 4. Four states of one screen
-Събития: при заявка се вижда „Зареждане“, при липса на резултати — празно съобщение, при 4xx/5xx — четима грешка и retry, при успех — карти и статус. Браузърните тестове преминаха успешно на 29.11.2026 в официалния Codespace. Проверени са празни резултати, успешни операции, симулирана грешка и повторен опит. Loading състоянието предстои да се провери отделно.
+
+Екранът „Събития“ показва „Зареждане на събития…“ по време на REST заявката, карти при успех, съобщение при празен списък и четима грешка с повторен опит при отказ. Как проверих: сверих `refresh()` и `draw()` с записаните ръчна проверка и автоматични сценарии от 29.11.2026. [UI проверките](docs/UI.md)
 
 ## 5. Request waterfall
-Очакван път: HTML → CSS/JS → /api/me → /api/events; organizer заявява clubs и own events паралелно. Това е анализ на кода, не измерен waterfall. Изпълни Network → Disable cache → Reload на live URL; приложи screenshot и действителни времена. npm run test:ui също отпечатва локални resource timings.
+
+В [записания DevTools waterfall](docs/screenshots/waterfall.png) за „Събития“ се виждат пет заявки общо и **389 ms** до `Finish`. Филтърът показва `/api/me` (**89 ms**) и `/api/events` (**133 ms**). В `public/app.js` се вижда зависимостта. `start()` първо чака проверката на сесията и едва тогава `events()` зарежда списъка. Организаторският екран заявява клубовете и собствените събития паралелно.
 
 ## 6. Security basics checked
-- Локалните API тестове проверяват 401, 403, CSRF origin/custom header, expiry, собственост, капацитет. SQL параметризиран; DOM textContent; CSP.
-- Cookies HttpOnly (не се четат от JS), SameSite=Lax (ограничава cross-site), Secure в production (само HTTPS), Max-Age 86400. OAuth state еднократен.
-- Примерни демо пароли са само за локални .test акаунти и не се seed-ват в production. Няма въведени действителни ключове.
-- Публичният HTTPS адрес е проверен успешно. Пълният одит на Git history остава отделна проверка. Изпълни `git log -p --all`, `git status --ignored` и course checks след качване. Не публикувай .env.
+
+- Автоматичните AC-4, AC-5, AC-6 и AC-10 проверяват отказ при липса на сесия, отказ за чужди записи, CSRF проверка и изтекла сесия. На 12.12.2026 локалният опит за създаване на записване без сесия върна 401.
+- Сесийната бисквитка има `HttpOnly` срещу достъп от JavaScript и `SameSite=Lax` за ограничаване на cross-site изпращането. В production има `Secure` за HTTPS. AC-1 проверява `HttpOnly` и `SameSite`, а `cookie_header()` в `app/http.py` добавя `Secure` в production.
+- `checks/ex2.mjs` премина проверката за видими тайни. Отделното автоматично търсене в Git историята на 12.12.2026 не откри разпознаваеми формати на API ключове, OAuth тайни, GitHub токени или частни ключове. Ръчно потвърждение от автора на репото остава.
+- Публичният адрес отговори по HTTPS на 12.12.2026. Демо акаунтите са предназначени за локална SQLite среда.
 
 ## 7. Known gaps, ranked by risk
-1. Публичното разгръщане, Neon и OAuth работят. Постоянството на данните след повторен deploy и CI gating трябва да се документират отделно.
-2. Реалното AI генериране работи. Отказът на доставчика е тестван локално чрез симулация.
-3. Автоматизираните браузърни проверки са успешни. Остават пълна клавиатурна навигация, 200% zoom, ръчен преглед на контраста и DevTools waterfall.
-4. Peer review не е направена; обмен на repo и регресионни commits след истинска рецензия.
-5. Rate limiter е in-memory, за един процес; Python http.server е учебна реализация, не hardened production stack. При растеж – WSGI/ASGI сървър, shared rate limit, мониторинг. Довереният оператор отговаря за проверка на локалните имейли.
+
+1. **Възстановяване след проблемен deploy.** Локалната репетиция премина. В Render остава да се измери връщането на предишния deploy и да се провери Auto-Deploy.
+2. **Праг за покритие в CI.** Локално двата прага спряха проверката при недостатъчно покритие. Остава запис от GitHub Actions с контролиран отказ в отделен клон.
+3. **MCP клиент с агент.** Python сървърът е проверен с протоколен клиент. Остава нова Gemini CLI или Copilot Agent сесия, в която агентът избира инструмент по описание.
+4. **Ограничения на хостването.** Rate limiter е в паметта на един процес. При разширяване към няколко процеса трябва да се провери общ лимит и да се измери натоварването.
+
+### Проверка на праговете за покритие
+
+Как проверих: на 12.12.2026 изпълних същите две команди на Coverage.py, които стоят в `npm run coverage`. Пълният пакет с 14 теста даде **88% общо** и **100% за сервизния слой**. Във второ изпълнение избрах само AC-12 с `unittest -k events_require_sign_in`. Покритието падна до **36% общо** и **41% за сервизния слой**. И `coverage report --fail-under=80`, и `coverage report --rcfile=.coverage-services.ini` върнаха код **2**. Двете изпълнения използваха отделни файлове с резултати.
 
 ## 8. Model feature
-Gemini 2.5 Flash. Само доброволно въведена идея + инструкции се изпращат. Официален ценоразпис проверен на 24.11.2026: https://ai.google.dev/gemini-api/docs/pricing/ — $0.30/1M input text и $2.50/1M output (вкл. thinking). Примерна сметка за 300 input + 200 output: 300×0.30/1 000 000 + 200×2.50/1 000 000 = $0.00059. Това е оценка, не измерено извикване. При промяна на модел/цена преизчисли. AC-8 проверява липса на ключ, грешен отговор и fake success. Реалното генериране чрез Gemini API е успешно проверено в публичното приложение.
 
+Само въведената от организатора идея, инструкциите и допустимите етикети се изпращат към Gemini. Посочената на 24.11.2026 оценка по [тогавашния ценоразпис на Gemini](https://ai.google.dev/gemini-api/docs/pricing/) е **$0.00059** за пример с 300 входни и 200 изходни токена на Gemini 2.5 Flash. Това е сметка по цени $0.30/$2.50 за един милион токена. Реалният модел се определя от `GEMINI_MODEL`.
 
-### Provider down / fallback
-
-При липсващ API ключ, timeout, недостъпен Gemini,
-HTTP 429 или невалиден JSON отговор приложението
-използва локален резервен вариант (fallback).
-
-Потребителят получава заглавие, кратко описание
-и етикет, генерирани локално от въведената идея.
-Интерфейсът ясно обозначава резервния вариант.
-Нищо не се записва без ръчно потвърждение.
-
-Timeout на заявката: 8 секунди.
-
-Как проверих: AC-8 и npm run test:ui.
-Симулираният отказ и успешният модел преминаха
-проверките на 29.11.2026. Реална заявка към Gemini е успешно проверена на 29.11.2026.
+При липсващ ключ, недостъпен доставчик, timeout от 8 секунди, HTTP 429 или невалиден резултат интерфейсът показва обозначено локално предложение. Запис се прави след натискане на „Запази събитие“. AC-8 и браузърният тест покриват успех и резервен вариант. На 29.11.2026 е записана и успешна заявка към реалния модел в публичния организаторски панел.
 
 ## 9. MCP
-Локален stdio server с пет проектни инструмента и два учебни. Токенът се проверява от нормалната Services.session при всяко извикване. Няма администраторски права или публичен MCP endpoint; не е необходимо да се излага на интернет. HTTP и MCP използват общ бизнес слой. AC-9 проверява протокол и права. Интеграцията на новия Python MCP сървър с реален Gemini CLI клиент не е проверена.
 
+`find_lecture` и `list_lectures` работят без акаунт. Петте проектни инструмента изискват валиден потребителски токен. Удостовереният член може да види бъдещите събития и собствените си записвания, да се запише при свободно място и да отмени свое записване. `draft_event` изисква организатор. Няма достъп с администраторски права.
 
-### MCP permissions – кой може да извиква инструментите
-
-Учебните инструменти find_lecture и list_lectures
-са достъпни без потребителска сесия.
-
-Проектните инструменти изискват валиден
-MCP_SESSION_TOKEN. Сървърът проверява сесията
-в базата данни при всяко извикване.
-
-Удостовереният потребител може:
-- Да разглежда предстоящите събития.
-- Да вижда собствените си записвания.
-- Да се записва при налични свободни места.
-- Да отменя само собствените си записвания.
-
-Само организатор може да използва draft_event.
-
-Невалидна, изтекла или липсваща сесия не дава
-достъп до проектните инструменти.
-
-MCP използва същия service layer като REST API.
-
-Как проверих: AC-9 и node mcp-server/check-local.mjs.
-Локалният протокол премина успешно 8 JSON-RPC
-проверки на 29.11.2026. Допълнителните Gemini CLI сесии са пропуснати.
-
-## 10. How I checked – доказателства
-
-Дата: 29.11.2026.
-Среда: GitHub Codespaces, webdev-121326010.
-
-| Проверка | Метод | Резултат |
-|---|---|---|
-| Сървърна логика | npm test | 11/11 |
-| Python coverage | npm run coverage | 88% |
-| Service layer | Branch coverage | 100% |
-| JavaScript | npm run test:ui | 86.3% character coverage |
-| Traceability | npm run traceability | AC-1 до AC-11 |
-| Адаптивност | Playwright 380/768/1280 px | 4 екрана |
-| Избрани цветови комбинации | Playwright | 6.86:1 минимум |
-| Локално зареждане | Browser Performance API | 63 ms |
-| MCP протокол | check-local.mjs | PASS |
-| Упражнение 2 | checks/ex2.mjs | 32/32 |
-| Упражнение 3 | checks/ex3.mjs | 18/18 |
-
-Снимки на интерфейса: docs/screenshots/.
-Измерванията са локални, не от публичен deploy.
-Google OAuth, Gemini API, Neon и Render са успешно проверени в публичното приложение.
-
-
-## 11. Production verification - 29.11.2026
-
-| Component | Result | Evidence |
-|---|---|---|
-| Render | PASS | Public application loads |
-| HTTPS | PASS | Official exercise 4 check |
-| Health endpoint | PASS | HTTP 200 |
-| Neon PostgreSQL | PASS | Tables and stored records verified |
-| Google OAuth | PASS | Successful Google sign-in |
-| Organizer permissions | PASS | Organizer panel accessible |
-| Gemini API | PASS | Real AI-generated event proposal |
-| Event creation | PASS | Event visible in Neon |
-
-The initial deployment failed because the required
-production configuration was incomplete. Adding the
-correct BASE_URL and Google OAuth credentials resolved
-the startup failure.
-
-The actual Gemini model is controlled by GEMINI_MODEL
-in Render. The earlier pricing calculation is a
-historical estimate for Gemini 2.5 Flash, not a
-measurement of the production request.
-
-Remaining manual checks are recorded in docs/UI.md.
-
-## 12. Final verification - 29.11.2026
-
-### Continuous integration
-
-GitHub Actions workflow: 46276279126.
-Result: SUCCESS.
-Test job duration: 1 minute 20 seconds.
-
-All workflow steps passed:
-- PostgreSQL container initialization.
-- SQLite and PostgreSQL-configured test runs.
-- Coverage thresholds.
-- Acceptance criteria traceability.
-- Playwright browser tests.
-- Docker build.
-
-The original CI failure was caused by incorrect
-quoting of the PostgreSQL health-check command.
-The configuration was corrected and tested.
-
-### Continuous deployment
-
-Render automatically deployed the application
-after successful CI checks.
-
-Data persistence was verified after redeployment:
-the previously created event remained available
-in Neon PostgreSQL.
-
-### Manual UI verification
-
-- Keyboard navigation: PASS.
-- Visual contrast review: PASS.
-- Network waterfall: PASS.
-- Loading, empty, error and success states: PASS.
-- 200% zoom and mobile view: PASS.
-
-Evidence: docs/UI.md and docs/screenshots/.
-
-### Remaining limitations
-
-- The new Python MCP server was not tested
-  with a real Gemini CLI client.
-- Additional agent sessions were skipped.
-- Peer review and review-driven regression
-  commits remain incomplete.
-- GitHub Actions reports a non-blocking
-  Node.js 20 deprecation warning.
+Сървърът работи локално през stdio, защото обслужва агентски клиент в работната среда. AC-9, оригиналният тест от упражнение 1 и `mcp-server/check-local.mjs` проверяват протокола и правата. [Записът от локалния MCP клиент](mcp-server/README.md#протоколна-сесия-на-12122026) съдържа реалните отговори на Python сървъра.

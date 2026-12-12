@@ -8,6 +8,8 @@
 | 2026-11-13 | GitHub Copilot Student - Exercise 2 Slice 1 | N/A | N/A | 3.06 | $0.03 |
 | 2026-11-24 | ChatGPT - Python implementation | N/A | N/A | N/A | N/A |
 | 2026-11-29 | ChatGPT - testing, deployment and integrations | N/A | N/A | N/A | N/A |
+| 2026-12-12 | Codex - проверка и корекции по упражнения 1–4 | N/A | N/A | N/A | N/A |
+| 2026-12-12 | Codex - проверка на покритието и локален rollback | N/A | N/A | N/A | N/A |
 
 ## Recorded totals
 
