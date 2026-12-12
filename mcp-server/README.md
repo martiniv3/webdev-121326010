@@ -44,8 +44,17 @@ node mcp-server/check.mjs -- npm run --silent mcp
 
 ## Експеримент с описание на инструмент
 
-[Записът от упражнение 1 за JavaScript версията](https://github.com/martiniv3/webdev-121326010/blob/4d1e3a3d0e954f8588482cb22a664cc51f6f822e/mcp-server/README.md#the-description-experiment) съдържа първоначалната сесия и резултата от промяната в описанието. За текущата Python версия остава нова агентска сесия.
+На 12.12.2026 проведох два опита с GitHub Copilot в Agent режим в Codespaces. Използвах изолирано копие на Python сървъра от `ba1343a` с временна SQLite база. VS Code откри седем инструмента, а Copilot Fusion избра `MAI Code 2 Flash` и в двата опита.
 
-1. В Codespaces отвори Copilot Chat в Agent mode или Gemini CLI. Настройките за MCP са в `.vscode/mcp.json` и `.gemini/settings.json`.
-2. Попитай „Какво обхваща лекция 7?“ без да посочваш инструмент. Запиши какво избира агентът и какъв отговор връща.
-3. В отделен локален клон промени само описанието на `find_lecture`, повтори въпроса в нова сесия и възстанови описанието. Запиши наблюдението и отчетените кредити или токени.
+В двата чата изпратих един и същ текст, без да назовавам инструмент:
+
+> What does lecture 5 cover? Use an available MCP tool based on its description. Use only MCP and do not read files, run terminal commands, edit anything, or search the web. If no suitable MCP tool is available, say so.
+
+| Опит | Описание, видимо за Copilot | Избран инструмент и резултат |
+| --- | --- | --- |
+| Първи чат | `Return the title and topics of one course lecture by number.` | `find_lecture` с `{"number":5}`. Copilot обобщи заглавието и темите на лекцията. |
+| Нов чат след рестарт на MCP | `Return information for a supplied number.` | `find_lecture` с `{"number":5}`. Copilot върна същото заглавие и теми. |
+
+Промених само описанието в изолираното копие и след втория опит го възстанових. По-краткото описание не промени избора в тези два опита. Името `find_lecture` остана достатъчно конкретно, а въпросът посочваше лекция и номер.
+
+[Записът за първоначалната JavaScript версия](https://github.com/martiniv3/webdev-121326010/blob/4d1e3a3d0e954f8588482cb22a664cc51f6f822e/mcp-server/README.md#the-description-experiment) е от по-ранния експеримент в упражнение 1.
